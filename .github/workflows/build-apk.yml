@@ -1,0 +1,60 @@
+name: Build DayPulse Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Cloud Build Android APK (Capacitor)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Capacitor Dependencies
+        run: npm install
+
+      - name: Generate Native Android Project
+        run: npx cap add android
+
+      - name: Configure Alarm Permissions, Sound & Notification Icon
+        run: node scripts/configure-android.js
+
+      - name: Generate App Launcher Icons & Splash Screen
+        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#090B10' --iconBackgroundColorDark '#090B10' --splashBackgroundColor '#090B10' --splashBackgroundColorDark '#090B10'
+        continue-on-error: true
+
+      - name: Sync Web App into Android Project
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Rename APK for Easy Download
+        run: |
+          mkdir -p release-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/DayPulse-Android.apk
+
+      - name: Upload Downloadable Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DayPulse-Android-APK
+          path: release-apk/DayPulse-Android.apk
+          retention-days: 30
