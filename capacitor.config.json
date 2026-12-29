@@ -1,0 +1,20 @@
+{
+  "appId": "com.daypulse.reminder",
+  "appName": "DayPulse",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#F4F7FB",
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_daypulse",
+      "iconColor": "#2563EB",
+      "sound": "alarm_chime.wav"
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#F4F7FB"
+    }
+  }
+}

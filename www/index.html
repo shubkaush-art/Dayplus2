@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F4F7FB" />
+  <title>DayPulse v2.0 — Smart Daily Reminder</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar with Instant White/Black Theme Switch & Settings -->
+    <header class="app-header">
+      <div class="brand-left">
+        <div class="brand-logo">DP</div>
+        <div class="brand-meta">
+          <div class="date-eyebrow" id="headerDate">TUESDAY, DEC 29</div>
+          <div class="clock-heading tabular">
+            <span class="live-dot"></span>
+            <span id="liveClock">09:00 AM</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-tools">
+        <button class="header-pill-btn" id="themeToggleBtn" onclick="toggleThemeQuick()" title="Switch White / Black Theme">
+          <span id="themeToggleIcon">🌙</span>
+          <span id="themeToggleLabel">Dark</span>
+        </button>
+        <button class="header-pill-btn" onclick="openSettingsModal()" aria-label="Settings" title="Settings & Alert Tests">⚙️</button>
+        <div class="ring-mini" onclick="switchTab('review')" title="Today's Progress">
+          <svg viewBox="0 0 44 44">
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2563EB" />
+                <stop offset="55%" stop-color="#06B6D4" />
+                <stop offset="100%" stop-color="#10B981" />
+              </linearGradient>
+            </defs>
+            <circle class="track" cx="22" cy="22" r="18"></circle>
+            <circle class="fill" id="headerRingFill" cx="22" cy="22" r="18" stroke-dasharray="113.1" stroke-dashoffset="113.1"></circle>
+          </svg>
+          <span class="ring-mini-text tabular" id="headerRingText">0%</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scroll Area -->
+    <main class="app-main">
+      <!-- ==================== TAB 1: TODAY ==================== -->
+      <section class="tab-view active" id="tab-today">
+        <!-- 3-Second Smart Quick-Add Bar -->
+        <form class="quick-add-box" onsubmit="handleQuickAdd(event)">
+          <input class="quick-add-input" id="quickAddInput" type="text"
+                 placeholder="Quick add: e.g. Walk 6:30pm 30m vibrate" autocomplete="off" />
+          <button class="quick-add-btn" type="submit">+ Add</button>
+        </form>
+
+        <!-- Hero "What You Should Be Doing Right Now" Card -->
+        <div class="hero-card" id="heroCard">
+          <div class="hero-top">
+            <span class="hero-badge" id="heroBadge">UP NEXT</span>
+            <span class="hero-countdown tabular" id="heroCountdown">--</span>
+          </div>
+          <div class="hero-title" id="heroTitle">Ready for your day</div>
+          <div class="hero-meta" id="heroMeta">Add a task above or tap + New Task</div>
+          <div class="hero-bar" id="heroBarWrap" style="display:none;">
+            <div class="hero-bar-fill" id="heroBarFill" style="width:0%"></div>
+          </div>
+          <div class="hero-actions" id="heroActions"></div>
+        </div>
+
+        <!-- Adaptive Ripple Shifter (Running Late? 1-Tap Shift!) -->
+        <div class="ripple-card" id="rippleCard">
+          <div class="ripple-head">
+            <div class="ripple-title">⏳ Running Late? Shift Remaining Tasks</div>
+            <span class="ripple-sub" id="rippleStatus">1-tap auto-resync</span>
+          </div>
+          <div class="ripple-btns">
+            <button class="ripple-btn" onclick="shiftRemainingTasks(15)">+15m</button>
+            <button class="ripple-btn" onclick="shiftRemainingTasks(30)">+30m</button>
+            <button class="ripple-btn" onclick="shiftRemainingTasks(60)">+1 hr</button>
+            <button class="ripple-btn" onclick="shiftRemainingTasks(-15)">-15m</button>
+          </div>
+        </div>
+
+        <!-- Filter & Timeline -->
+        <div class="section-row">
+          <h2 class="section-title">Today's Tasks</h2>
+          <span style="font-size:12px; font-weight:800; color:var(--text-secondary);" id="todaySummaryTxt">0/0 done</span>
+        </div>
+
+        <div class="chip-bar" id="todayFilterBar">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="pending">To Do</button>
+          <button class="chip" data-filter="done">Done</button>
+          <button class="chip" data-filter="high">🔥 Priority</button>
+        </div>
+
+        <div class="task-list" id="todayList"></div>
+      </section>
+
+      <!-- ==================== TAB 2: FOCUS ==================== -->
+      <section class="tab-view" id="tab-focus">
+        <div class="section-row">
+          <h2 class="section-title">Active Focus Session</h2>
+          <select class="select" id="focusTaskSelect" style="width:auto; max-width:56%; padding:7px 10px; font-size:12.5px;" onchange="selectFocusTask(this.value)"></select>
+        </div>
+
+        <div class="focus-card">
+          <span class="badge mode-alarm_vibrate" id="focusCatBadge">⚡ Focus Block</span>
+          <div style="font-size:18px; font-weight:900; margin-top:8px;" id="focusTaskTitle">Select a task to focus</div>
+          <div style="font-size:12.5px; color:var(--text-secondary); margin-top:2px;" id="focusTaskSub">Tap Start to launch your distraction-free countdown</div>
+
+          <div class="focus-ring-wrap">
+            <svg viewBox="0 0 210 210">
+              <circle class="focus-ring-track" cx="105" cy="105" r="92"></circle>
+              <circle class="focus-ring-fill" id="focusRingFill" cx="105" cy="105" r="92" stroke-dasharray="578" stroke-dashoffset="0"></circle>
+            </svg>
+            <div class="focus-timer-center">
+              <div class="focus-time-readout tabular" id="focusTimeReadout">30:00</div>
+              <div class="focus-status-sub" id="focusStatusSub">Ready</div>
+            </div>
+          </div>
+
+          <div class="focus-controls">
+            <button class="btn-solid-accent" id="btnFocusToggle" onclick="toggleFocusTimer()">▶ Start Focus</button>
+            <button class="btn-solid-emerald" onclick="completeFocusedTask()">✓ Complete Task</button>
+            <button class="btn-soft" onclick="addFocusMinutes(5)">+5 min</button>
+            <button class="btn-soft" onclick="resetFocusTimer()">↺ Reset</button>
+          </div>
+        </div>
+
+        <!-- Audio Anchor & Voice Guide -->
+        <div class="panel-card">
+          <div class="panel-head"><span>🎧 Focus Audio & Voice Anchor</span><span style="font-size:11px; color:var(--emerald);">100% Offline</span></div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-name">Soft Focus Ambience</div>
+              <div class="setting-desc">Calming brown-noise hum while timer runs</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleFocusNoise" onchange="toggleFocusAudioPreference(this.checked)" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-name">Spoken Voice Check-Ins</div>
+              <div class="setting-desc">Speaks task start, halfway mark & completion</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleVoiceGuide" checked onchange="toggleVoicePreference(this.checked)" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-name">⚡ Short on Time? 5-Min Micro-Win</div>
+              <div class="setting-desc">Do a quick 5-min mini version to keep your streak alive</div>
+            </div>
+            <button class="btn-soft" style="padding:7px 11px;" onclick="startMicroWin()">Start 5m</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: ROUTINE ==================== -->
+      <section class="tab-view" id="tab-routine">
+        <div class="section-row">
+          <h2 class="section-title">Manage All Tasks</h2>
+          <button class="btn-soft" style="padding:6px 11px; font-size:12px;" onclick="openTaskModal()">+ New Task</button>
+        </div>
+
+        <input class="search-box" id="routineSearch" type="search" placeholder="🔍 Search any task by name or category..." oninput="renderRoutineTab()" />
+
+        <div class="week-strip" id="weekStrip"></div>
+
+        <div class="section-row" style="margin-top:4px;">
+          <span style="font-size:13px; font-weight:800; color:var(--accent);" id="selectedDayTitle">Today's Routine</span>
+          <button class="preset-pill" onclick="selectScheduleDay(-1)">Show All Days</button>
+        </div>
+
+        <div class="task-list" id="routineList"></div>
+
+        <div style="margin-top:20px;">
+          <h3 class="section-title" style="margin-bottom:8px;">1-Tap Starter Routines</h3>
+          <div class="template-card">
+            <div>
+              <div style="font-size:14px; font-weight:800;">⚡ All-Rounder Balanced Day</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">7 tasks: Hydrate, Workout, Deep Work, Lunch, Study, Finance, Sleep</div>
+            </div>
+            <button class="btn-solid-accent" style="flex:0 0 auto; min-width:auto; padding:8px 13px;" onclick="applyTemplate('allrounder')">Load</button>
+          </div>
+          <div class="template-card">
+            <div>
+              <div style="font-size:14px; font-weight:800;">🎯 Monk Mode Focus Day</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">6 tasks: Early Rise, 2x Focus Sprints, Reading, Tomorrow Plan</div>
+            </div>
+            <button class="btn-solid-accent" style="flex:0 0 auto; min-width:auto; padding:8px 13px;" onclick="applyTemplate('focus')">Load</button>
+          </div>
+          <div class="template-card">
+            <div>
+              <div style="font-size:14px; font-weight:800;">💪 Fitness & Health Track</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">6 tasks: Warm Water, Workout, Protein Meal, Steps Walk, Mobility</div>
+            </div>
+            <button class="btn-solid-accent" style="flex:0 0 auto; min-width:auto; padding:8px 13px;" onclick="applyTemplate('fitness')">Load</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: REVIEW & INSIGHTS ==================== -->
+      <section class="tab-view" id="tab-review">
+        <div class="rank-card">
+          <div class="rank-icon" id="rankIcon">🚀</div>
+          <div style="flex:1;">
+            <div style="font-size:11px; font-weight:900; text-transform:uppercase; color:var(--accent);">All-Rounder Rank</div>
+            <div style="font-size:17px; font-weight:900;" id="rankTitle">Rising Starter</div>
+            <div style="font-size:12px; color:var(--text-secondary);" id="rankSub">Stay consistent to unlock Streak Shields!</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; font-weight:800; color:var(--text-secondary);">Shields</div>
+            <div style="font-size:18px; font-weight:900;" id="shieldCount">🛡️ 1</div>
+          </div>
+        </div>
+
+        <div class="stats-2">
+          <div class="stat-tile">
+            <div class="stat-tile-lbl">Current Streak</div>
+            <div class="stat-tile-val tabular" id="progStreak">0 days</div>
+            <div class="stat-tile-sub" id="progBest">Best: 0 days</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-lbl">7-Day Average</div>
+            <div class="stat-tile-val tabular" id="progAvg">0%</div>
+            <div class="stat-tile-sub" id="progTotal">0 tasks done</div>
+          </div>
+        </div>
+
+        <!-- Circadian Energy-Routine Sync Curve -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>📈 Energy-Routine Sync Curve</span>
+            <span style="font-size:12px; color:var(--emerald);" id="energyAlignPct">Balanced</span>
+          </div>
+          <div class="energy-svg-wrap" id="energyCurveWrap"></div>
+          <div style="font-size:12px; color:var(--text-secondary);" id="energyTipText">Check off tasks across the day — DayPulse learns your real Morning, Afternoon & Evening peaks.</div>
+        </div>
+
+        <!-- Last 7 Days Bar Chart -->
+        <div class="panel-card">
+          <div class="panel-head"><span>📊 Last 7 Days Completion</span><span style="font-size:11px; color:var(--text-secondary);">Daily %</span></div>
+          <div class="bar-chart" id="weekBarChart"></div>
+        </div>
+
+        <!-- Interactive 28-Day Heatmap + Tap Any Day to Review -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>🗓️ Tap Any Day to Review History</span>
+            <span style="font-size:11px; color:var(--accent);" id="reviewDateLabel">Today</span>
+          </div>
+          <div class="heatmap-grid" id="heatmapGrid"></div>
+          <div style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);" id="dayHistoryDetail"></div>
+        </div>
+
+        <!-- Category Mastery -->
+        <div class="panel-card">
+          <div class="panel-head"><span>🎯 Category Mastery (Today)</span></div>
+          <div id="categoryBreakdown"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Clear Labeled Floating Add Button -->
+    <button class="fab" id="fabAdd" onclick="openTaskModal()">
+      <span style="font-size:20px; line-height:1;">+</span>
+      <span>New Task</span>
+    </button>
+
+    <!-- Bottom 4-Tab Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="today" onclick="switchTab('today')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        <span>Today</span>
+      </button>
+      <button class="nav-btn" data-tab="focus" onclick="switchTab('focus')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>
+        <span>Focus</span>
+      </button>
+      <button class="nav-btn" data-tab="routine" onclick="switchTab('routine')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Routine</span>
+      </button>
+      <button class="nav-btn" data-tab="review" onclick="switchTab('review')">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Review</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== ADD / EDIT TASK SHEET ==================== -->
+  <div class="modal-backdrop" id="taskModalBackdrop" onclick="closeModalOnBackdrop(event, 'taskModalBackdrop')">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title" id="modalTitle">Add New Task</div>
+        <button class="icon-close" onclick="closeTaskModal()" aria-label="Close">✕</button>
+      </div>
+
+      <form id="taskForm" onsubmit="saveTaskForm(event)">
+        <input type="hidden" id="taskId" />
+
+        <div class="form-group">
+          <label class="form-label">Task Name</label>
+          <input class="input" id="taskTitle" type="text" placeholder="e.g. Morning Walk, Study, Take Medicine" required maxlength="80" />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Start Time</label>
+            <input class="input tabular" id="taskTime" type="time" required value="08:00" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Duration</label>
+            <select class="select" id="taskDuration">
+              <option value="15">15 mins</option>
+              <option value="30" selected>30 mins</option>
+              <option value="45">45 mins</option>
+              <option value="60">1 hour</option>
+              <option value="90">1.5 hours</option>
+              <option value="120">2 hours</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="preset-row" style="margin-top:-6px; margin-bottom:13px;">
+          <button type="button" class="preset-pill" onclick="setQuickTime('07:00')">🌅 7:00 AM</button>
+          <button type="button" class="preset-pill" onclick="setQuickTime('09:30')">💼 9:30 AM</button>
+          <button type="button" class="preset-pill" onclick="setQuickTime('13:30')">🍽️ 1:30 PM</button>
+          <button type="button" class="preset-pill" onclick="setQuickTime('18:00')">🏃 6:00 PM</button>
+          <button type="button" class="preset-pill" onclick="setQuickTime('22:00')">🌙 10:00 PM</button>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="select" id="taskCategory">
+              <option value="Work">💼 Work</option>
+              <option value="Health">💪 Health</option>
+              <option value="Study">📚 Study</option>
+              <option value="Personal">🌿 Personal</option>
+              <option value="Habit">⚡ Habit</option>
+              <option value="Finance">💰 Finance</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Priority</label>
+            <select class="select" id="taskPriority">
+              <option value="normal">Normal</option>
+              <option value="high">🔥 High Priority</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">How Should DayPulse Alert You?</label>
+          <div class="alert-grid">
+            <button type="button" class="alert-opt selected" data-mode="alarm_vibrate" onclick="selectAlertMode('alarm_vibrate')">
+              <span class="alert-opt-ico">🔔</span>
+              <div><div class="alert-opt-name">Alarm + Buzz</div><div class="alert-opt-sub">Ring & Vibrate</div></div>
+            </button>
+            <button type="button" class="alert-opt" data-mode="alarm" onclick="selectAlertMode('alarm')">
+              <span class="alert-opt-ico">🔊</span>
+              <div><div class="alert-opt-name">Alarm Only</div><div class="alert-opt-sub">Sound, No Buzz</div></div>
+            </button>
+            <button type="button" class="alert-opt" data-mode="vibrate" onclick="selectAlertMode('vibrate')">
+              <span class="alert-opt-ico">📳</span>
+              <div><div class="alert-opt-name">Vibrate Only</div><div class="alert-opt-sub">Silent + Buzz</div></div>
+            </button>
+            <button type="button" class="alert-opt" data-mode="silent" onclick="selectAlertMode('silent')">
+              <span class="alert-opt-ico">🔕</span>
+              <div><div class="alert-opt-name">Silent Alert</div><div class="alert-opt-sub">Quiet Banner</div></div>
+            </button>
+            <button type="button" class="alert-opt full-span" data-mode="escalate" onclick="selectAlertMode('escalate')">
+              <span class="alert-opt-ico">⚡</span>
+              <div>
+                <div class="alert-opt-name">3-Stage Smart Escalation (Unique)</div>
+                <div class="alert-opt-sub">0m Gentle Banner → +2m Vibrate → +5m Full Alarm if unchecked</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label class="form-label" style="margin:0;">Repeat Days</label>
+            <div style="display:flex; gap:5px;">
+              <button type="button" class="preset-pill" onclick="setWeekdayPicker([0,1,2,3,4,5,6])">Every Day</button>
+              <button type="button" class="preset-pill" onclick="setWeekdayPicker([1,2,3,4,5])">Weekdays</button>
+              <button type="button" class="preset-pill" onclick="setWeekdayPicker([0,6])">Weekend</button>
+            </div>
+          </div>
+          <div class="weekday-picker" id="weekdayPicker">
+            <button type="button" class="wk-btn active" data-day="0">S</button>
+            <button type="button" class="wk-btn active" data-day="1">M</button>
+            <button type="button" class="wk-btn active" data-day="2">T</button>
+            <button type="button" class="wk-btn active" data-day="3">W</button>
+            <button type="button" class="wk-btn active" data-day="4">T</button>
+            <button type="button" class="wk-btn active" data-day="5">F</button>
+            <button type="button" class="wk-btn active" data-day="6">S</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Note (Optional)</label>
+          <input class="input" id="taskNote" type="text" placeholder="Any small detail or reminder..." maxlength="140" />
+        </div>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn-danger" id="btnDeleteModal" style="display:none;" onclick="deleteTaskFromModal()">🗑️ Delete</button>
+          <button type="button" class="btn-soft" id="btnDuplicateModal" style="display:none;" onclick="duplicateTaskFromModal()">Copy</button>
+          <button type="submit" class="btn-solid-accent" style="padding:13px;">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS & ALERT TEST SHEET ==================== -->
+  <div class="modal-backdrop" id="settingsModalBackdrop" onclick="closeModalOnBackdrop(event, 'settingsModalBackdrop')">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title">⚙️ Settings & Alert Tests</div>
+        <button class="icon-close" onclick="closeSettingsModal()">✕</button>
+      </div>
+
+      <div class="panel-card" style="box-shadow:none; margin-bottom:12px;">
+        <div class="panel-head"><span>Test Phone Alerts</span><span style="font-size:11px; color:var(--accent);" id="envBadge">Web Preview</span></div>
+        <div class="test-grid">
+          <button class="test-btn" onclick="testAlertMode('alarm_vibrate')"><span style="font-size:20px;">🔔</span>Alarm</button>
+          <button class="test-btn" onclick="testAlertMode('vibrate')"><span style="font-size:20px;">📳</span>Vibrate</button>
+          <button class="test-btn" onclick="testAlertMode('silent')"><span style="font-size:20px;">🔕</span>Silent</button>
+        </div>
+      </div>
+
+      <div class="panel-card" style="box-shadow:none; margin-bottom:12px;">
+        <div class="setting-row">
+          <div>
+            <div class="setting-name">Theme Mode (White / Black)</div>
+            <div class="setting-desc">Switch instantly between Daylight White & Obsidian Black</div>
+          </div>
+          <select class="select" id="settingTheme" style="width:auto; padding:8px 10px;" onchange="setTheme(this.value)">
+            <option value="light">☀️ White (Light)</option>
+            <option value="dark">🌙 Black (Dark)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-name">Default Snooze</div>
+            <div class="setting-desc">When snoozing an active alarm</div>
+          </div>
+          <select class="select" id="settingSnooze" style="width:auto; padding:8px 10px;" onchange="updateSettings()">
+            <option value="5">5 mins</option>
+            <option value="10">10 mins</option>
+            <option value="15">15 mins</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-name">Flip Phone Down to Snooze</div>
+            <div class="setting-desc">Turn phone face-down while alarm rings to snooze</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="settingFlipSnooze" checked onchange="updateSettings()" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-name">Sync Android Alarms</div>
+            <div class="setting-desc" id="permStatusText">Request permissions & refresh schedule</div>
+          </div>
+          <button class="btn-soft" style="padding:7px 12px;" onclick="requestAndResyncAlarms()">Sync</button>
+        </div>
+      </div>
+
+      <div class="panel-card" style="box-shadow:none; margin-bottom:0;">
+        <div class="setting-row">
+          <div>
+            <div class="setting-name">Backup & Restore Data</div>
+            <div class="setting-desc">Export or restore tasks & full progress history</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-soft" style="padding:7px 10px;" onclick="exportBackup()">Export</button>
+            <label class="btn-soft" style="padding:7px 10px; cursor:pointer;">Import<input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" /></label>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-name" style="color:var(--rose);">Reset All Tasks & History</div>
+            <div class="setting-desc">Start completely clean</div>
+          </div>
+          <button class="btn-danger" style="padding:7px 12px; font-size:12px;" onclick="resetAllData()">Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULL-SCREEN RINGING ALARM ==================== -->
+  <div class="alarm-overlay" id="alarmOverlay">
+    <div class="alarm-circle" id="alarmOverlayIcon">🔔</div>
+    <div class="alarm-time-big tabular" id="alarmOverlayTime">07:00 AM</div>
+    <div class="alarm-title-big" id="alarmOverlayTitle">Morning Workout</div>
+    <div class="alarm-note-big" id="alarmOverlayNote">Time to start your scheduled task!</div>
+    <div class="alarm-btns">
+      <button class="btn-alarm-done" onclick="completeFromAlarm()">✓ Mark Done & Stop</button>
+      <button class="btn-alarm-snooze" id="btnSnoozeAlarm" onclick="snoozeFromAlarm()">Snooze 5 mins</button>
+      <button class="btn-alarm-snooze" style="border-color:transparent; background:transparent; opacity:0.8;" onclick="dismissAlarm()">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST WITH UNDO ACTION ==================== -->
+  <div class="toast" id="toastEl">
+    <span id="toastMsg">Saved</span>
+    <button class="toast-action-btn" id="toastActionBtn" style="display:none;" onclick="runToastAction()">Undo</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

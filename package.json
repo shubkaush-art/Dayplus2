@@ -1,0 +1,21 @@
+{
+  "name": "daypulse-reminder",
+  "version": "2.0.0",
+  "description": "DayPulse v2.0 - Ultra User-Friendly All-Rounder Reminder, Focus Timer, Ripple Shifter & Progress Android App (White & Black Themes)",
+  "private": true,
+  "scripts": {
+    "cap:add": "npx cap add android",
+    "cap:configure": "node scripts/configure-android.js",
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/haptics": "^6.0.2",
+    "@capacitor/local-notifications": "^6.1.1",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}
